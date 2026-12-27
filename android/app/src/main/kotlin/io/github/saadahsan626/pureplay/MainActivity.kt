@@ -14,8 +14,10 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
+    private var mediaChannel: MediaChannel? = null
     private var legacySplash: View? = null
     private var logoFinished = false
     private var flutterReady = false
@@ -30,6 +32,17 @@ class MainActivity : FlutterActivity() {
             }
         }
         startedBefore = true
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        mediaChannel = MediaChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        mediaChannel?.close()
+        mediaChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onFlutterUiDisplayed() {

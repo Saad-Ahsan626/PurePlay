@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_spacing.dart';
 
 abstract final class AppTheme {
   static const _fontFamily = 'SchibstedGrotesk';
@@ -54,5 +55,66 @@ abstract final class AppTheme {
         color: AppColors.softGrey,
       ),
     ),
+    // Yellow is kept for the logo and playback, so controls are warm white.
+    iconTheme: const IconThemeData(color: AppColors.warmWhite),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.graphite,
+      foregroundColor: AppColors.warmWhite,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.warmWhite,
+        foregroundColor: AppColors.graphite,
+        minimumSize: const Size(48, 48),
+        textStyle: _button,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.warmWhite,
+        minimumSize: const Size(48, 48),
+        textStyle: _button,
+      ),
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: AppColors.raised,
+      elevation: 0,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.warmWhite,
+      refreshBackgroundColor: AppColors.track,
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: AppColors.warmWhite,
+      selectionColor: AppColors.track,
+      selectionHandleColor: AppColors.warmWhite,
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: AppColors.raised,
+      hintStyle: const TextStyle(color: AppColors.softGrey),
+      prefixIconColor: AppColors.softGrey,
+      suffixIconColor: AppColors.softGrey,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide: const BorderSide(color: AppColors.softGrey),
+      ),
+    ),
+  );
+
+  static const _button = TextStyle(
+    fontFamily: _fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
   );
 }
