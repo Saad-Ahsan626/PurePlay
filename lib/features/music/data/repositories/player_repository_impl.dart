@@ -5,12 +5,24 @@ import '../../../../core/utils/typedefs.dart';
 import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
 import '../../domain/repositories/player_repository.dart';
+import '../datasources/media_session_data_source.dart';
 import '../datasources/music_player_data_source.dart';
+import '../datasources/saved_playback_data_source.dart';
 
 class PlayerRepositoryImpl implements PlayerRepository {
-  const PlayerRepositoryImpl(this._source);
+  const PlayerRepositoryImpl(this._source, this._session, this._saved);
 
   final MusicPlayerDataSource _source;
+  final MediaSessionDataSource _session;
+  final SavedPlaybackDataSource _saved;
+
+  @override
+  ResultFuture<Unit> start() => _run(() async {
+    final saved = await _saved.read();
+    if (saved != null) await _source.restore(saved);
+    _saved.follow(_source);
+    await _session.connect(_source);
+  });
 
   @override
   ResultStream<Playback> watchPlayback() =>

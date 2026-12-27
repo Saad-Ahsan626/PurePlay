@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
+import '../data/datasources/media_session_data_source.dart';
 import '../data/datasources/music_player_data_source.dart';
+import '../data/datasources/saved_playback_data_source.dart';
 import '../data/repositories/player_repository_impl.dart';
 import '../domain/repositories/player_repository.dart';
 import '../domain/usecases/pause_playback.dart';
@@ -13,6 +16,7 @@ import '../domain/usecases/set_shuffle.dart';
 import '../domain/usecases/skip_next.dart';
 import '../domain/usecases/skip_previous.dart';
 import '../domain/usecases/skip_to_song.dart';
+import '../domain/usecases/start_player.dart';
 import '../domain/usecases/watch_playback.dart';
 import '../domain/usecases/watch_position.dart';
 import '../domain/usecases/watch_unplayable.dart';
@@ -20,8 +24,11 @@ import '../domain/usecases/watch_unplayable.dart';
 /// Lives as long as the app, so music continues between screens.
 final playerRepositoryProvider = Provider<PlayerRepository>((ref) {
   final source = MusicPlayerDataSource();
-  ref.onDispose(source.dispose);
-  return PlayerRepositoryImpl(source);
+  final saved = SavedPlaybackDataSource(getApplicationSupportDirectory);
+  ref
+    ..onDispose(saved.dispose)
+    ..onDispose(source.dispose);
+  return PlayerRepositoryImpl(source, MediaSessionDataSource(), saved);
 });
 
 final playSongsProvider = Provider(
@@ -74,4 +81,8 @@ final watchPositionProvider = Provider(
 
 final watchUnplayableProvider = Provider(
   (ref) => WatchUnplayable(ref.watch(playerRepositoryProvider)),
+);
+
+final startPlayerProvider = Provider(
+  (ref) => StartPlayer(ref.watch(playerRepositoryProvider)),
 );

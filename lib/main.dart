@@ -1,17 +1,46 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'features/music/di/player_providers.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Schibsted Grotesk'], license);
   });
-  runApp(
-    // No automatic retry: a refused permission should show its message at once.
-    ProviderScope(retry: (_, _) => null, child: const PurePlayApp()),
+  // No automatic retry: a refused permission should show its message at once.
+  final container = ProviderContainer(retry: (_, _) => null);
+  // Not left to a screen, because a headphone button can start the app without
+  // opening one.
+  unawaited(container.read(startPlayerProvider).call());
+  _whenOpened(
+    () => runApp(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PurePlayApp(),
+      ),
+    ),
+  );
+}
+
+/// Waits until there is a screen to show. Reading the library also needs one.
+void _whenOpened(void Function() open) {
+  bool isOpen(AppLifecycleState? state) =>
+      state != null && state != AppLifecycleState.detached;
+
+  if (isOpen(WidgetsBinding.instance.lifecycleState)) return open();
+  late final AppLifecycleListener listener;
+  listener = AppLifecycleListener(
+    onStateChange: (state) {
+      if (!isOpen(state)) return;
+      listener.dispose();
+      open();
+    },
   );
 }

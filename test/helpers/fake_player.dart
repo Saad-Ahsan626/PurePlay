@@ -37,6 +37,9 @@ class FakePlayer implements PlayerRepository {
   int _indexOf(int id) => now.queue.indexWhere((song) => song.id == id);
 
   @override
+  ResultFuture<Unit> start() async => const Right(unit);
+
+  @override
   ResultStream<Playback> watchPlayback() => _playback.stream.map(Right.new);
 
   @override

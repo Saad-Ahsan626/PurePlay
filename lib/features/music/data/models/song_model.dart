@@ -25,6 +25,17 @@ class SongModel {
     addedAtSeconds: map['addedAtSeconds'] as int? ?? 0,
   );
 
+  factory SongModel.fromEntity(Song song) => SongModel(
+    id: song.id,
+    title: song.title,
+    artist: song.artist.toNullable(),
+    album: song.album.toNullable(),
+    albumId: song.albumId,
+    folder: song.folder,
+    durationMs: song.duration.inMilliseconds,
+    addedAtSeconds: song.addedAt.millisecondsSinceEpoch ~/ 1000,
+  );
+
   final int id;
   final String title;
   final String? artist;
@@ -33,6 +44,17 @@ class SongModel {
   final String folder;
   final int durationMs;
   final int addedAtSeconds;
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'albumId': albumId,
+    'folder': folder,
+    'durationMs': durationMs,
+    'addedAtSeconds': addedAtSeconds,
+  };
 
   Song toEntity() => Song(
     id: id,

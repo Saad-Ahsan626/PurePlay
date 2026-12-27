@@ -1,27 +1,37 @@
 package io.github.saadahsan626.pureplay
 
-import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-/** Answers media requests from Dart. All reading happens off the main thread. */
-class MediaChannel(context: Context, messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
-    private val reader = MediaReader(context)
-    private val channel = MethodChannel(messenger, "pureplay/media")
+/**
+ * Answers media requests from Dart. All reading happens off the main thread.
+ * It lives as long as the Flutter engine, which can outlive the screen.
+ */
+class MediaChannel : FlutterPlugin, MethodChannel.MethodCallHandler {
+    private lateinit var reader: MediaReader
+    private lateinit var channel: MethodChannel
     private val mainThread = Handler(Looper.getMainLooper())
 
     // Separate pools, so a long queue of images never delays the lists.
     private val lists = Executors.newSingleThreadExecutor()
     private val images = Executors.newFixedThreadPool(3)
 
-    init {
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        reader = MediaReader(binding.applicationContext)
+        channel = MethodChannel(binding.binaryMessenger, "pureplay/media")
         channel.setMethodCallHandler(this)
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel.setMethodCallHandler(null)
+        lists.shutdownNow()
+        images.shutdownNow()
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -37,12 +47,6 @@ class MediaChannel(context: Context, messenger: BinaryMessenger) : MethodChannel
             }
             else -> result.notImplemented()
         }
-    }
-
-    fun close() {
-        channel.setMethodCallHandler(null)
-        lists.shutdownNow()
-        images.shutdownNow()
     }
 
     private fun run(pool: ExecutorService, result: MethodChannel.Result, work: () -> Any?) {

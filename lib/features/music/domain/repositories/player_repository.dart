@@ -5,6 +5,9 @@ import '../entities/playback.dart';
 import '../entities/song.dart';
 
 abstract interface class PlayerRepository {
+  /// Brings back the last song and connects the phone's own media controls.
+  ResultFuture<Unit> start();
+
   ResultStream<Playback> watchPlayback();
 
   ResultStream<PlaybackPosition> watchPosition();

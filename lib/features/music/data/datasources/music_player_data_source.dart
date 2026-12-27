@@ -5,7 +5,11 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
+import '../models/saved_playback.dart';
 import 'play_order.dart';
+
+/// Where Android keeps a song.
+String songUri(int id) => 'content://media/external/audio/media/$id';
 
 /// The only place that talks to `just_audio`.
 class MusicPlayerDataSource {
@@ -15,17 +19,21 @@ class MusicPlayerDataSource {
       _player.playerStateStream.listen((_) => _publish()),
       _player.processingStateStream.listen(_onProcessing),
       _player.errorStream.listen(_onError),
+      _player.playbackEventStream.listen((_) => _changes.add(null)),
     ];
   }
 
   static const _restartAfter = Duration(seconds: 3);
 
-  final _player = AudioPlayer();
+  // Calls and unplugged headphones are handled below.
+  final _player = AudioPlayer(handleInterruptions: false);
   final _playback = StreamController<Playback>.broadcast();
   final _unplayable = StreamController<Song>.broadcast();
+  final _changes = StreamController<void>.broadcast();
   final _failedIds = <int>{};
   late final List<StreamSubscription<Object?>> _subscriptions;
-  bool _sessionReady = false;
+  Future<void>? _session;
+  bool _isInterrupted = false;
 
   Stream<Playback> watchPlayback() async* {
     yield _snapshot();
@@ -59,18 +67,49 @@ class MusicPlayerDataSource {
 
   Stream<Song> watchUnplayable() => _unplayable.stream;
 
+  /// Anything that changed: the song, play or pause, or a jump in position.
+  Stream<void> get changes => _changes.stream;
+
+  /// The songs in list order, whatever shuffle does.
+  List<Song> get songs => [
+    for (final source in _player.sequence) source.tag as Song,
+  ];
+
+  Song? get currentSong => _songAt(_player.currentIndex);
+
+  Duration get position => _player.position;
+
+  Playback get playback => _snapshot();
+
+  /// Paused by something short, such as a call. Music comes back after it.
+  bool get isInterrupted => _isInterrupted;
+
+  /// Loads what was playing last time, without starting it.
+  Future<void> restore(SavedPlayback saved) async {
+    final index = saved.songs.indexWhere((song) => song.id == saved.songId);
+    if (index < 0 || _player.sequence.isNotEmpty) return;
+    try {
+      await setRepeat(saved.repeat);
+      await _player.setAudioSources(
+        _sources(saved.songs),
+        initialIndex: index,
+        initialPosition: saved.position,
+      );
+      await setShuffle(enabled: saved.isShuffled);
+    } on PlayerInterruptedException {
+      // A song was tapped before this finished, which matters more.
+    } on PlayerException {
+      // The file is gone or access was taken away: start with nothing.
+      await _player.clearAudioSources();
+    }
+  }
+
   Future<void> playSongs(List<Song> songs, int startIndex) async {
     if (songs.isEmpty) return;
     await _prepareSession();
     _failedIds.clear();
     try {
-      await _player.setAudioSources([
-        for (final song in songs)
-          AudioSource.uri(
-            Uri.parse('content://media/external/audio/media/${song.id}'),
-            tag: song,
-          ),
-      ], initialIndex: startIndex);
+      await _player.setAudioSources(_sources(songs), initialIndex: startIndex);
     } on PlayerInterruptedException {
       return; // Another song was tapped while this one was loading.
     } on PlayerException {
@@ -79,9 +118,22 @@ class MusicPlayerDataSource {
     _start();
   }
 
-  Future<void> resume() async => _start();
+  Future<void> resume() async {
+    await _prepareSession();
+    _start();
+  }
 
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    _isInterrupted = false;
+    await _player.pause();
+    _publish();
+  }
+
+  /// Frees the decoder. [resume] continues from the same place.
+  Future<void> stop() {
+    _isInterrupted = false;
+    return _player.stop();
+  }
 
   Future<void> skipNext() async {
     // Asking for the next song goes around the end, even without repeat.
@@ -99,6 +151,7 @@ class MusicPlayerDataSource {
   Future<void> skipTo(int songId) async {
     final index = _indexOf(songId);
     if (index < 0) return;
+    await _prepareSession();
     await _player.seek(Duration.zero, index: index);
     _start();
   }
@@ -130,17 +183,41 @@ class MusicPlayerDataSource {
     await _player.dispose();
     await _playback.close();
     await _unplayable.close();
+    await _changes.close();
   }
 
-  /// `play()` only completes when playback stops, so it is not awaited.
-  void _start() => unawaited(_player.play().catchError((Object _) {}));
+  List<AudioSource> _sources(List<Song> songs) => [
+    for (final song in songs)
+      AudioSource.uri(Uri.parse(songUri(song.id)), tag: song),
+  ];
 
-  /// Makes other apps pause their sound when PurePlay starts.
-  Future<void> _prepareSession() async {
-    if (_sessionReady) return;
+  /// `play()` only completes when playback stops, so it is not awaited.
+  void _start() {
+    _isInterrupted = false;
+    unawaited(_player.play().catchError((Object _) {}));
+  }
+
+  /// Makes other apps pause their sound when PurePlay starts, and the other
+  /// way round. Only the first call does the work.
+  Future<void> _prepareSession() => _session ??= () async {
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.music());
-    _sessionReady = true;
+    _subscriptions
+      ..add(session.becomingNoisyEventStream.listen((_) => pause()))
+      ..add(session.interruptionEventStream.listen(_onInterruption));
+  }();
+
+  void _onInterruption(AudioInterruptionEvent event) {
+    // Android lowers the volume itself for short sounds such as directions.
+    if (event.type == AudioInterruptionType.duck) return;
+    if (!event.begin) {
+      if (_isInterrupted && event.type == AudioInterruptionType.pause) _start();
+      return;
+    }
+    if (!_player.playing) return;
+    // Another player taking over is not short, so music stays paused.
+    _isInterrupted = event.type == AudioInterruptionType.pause;
+    unawaited(_player.pause());
   }
 
   Future<void> _onProcessing(ProcessingState state) async {
@@ -192,7 +269,10 @@ class MusicPlayerDataSource {
       ? null
       : _player.sequence.elementAtOrNull(index)?.tag as Song?;
 
-  void _publish() => _playback.add(_snapshot());
+  void _publish() {
+    _playback.add(_snapshot());
+    _changes.add(null);
+  }
 
   Playback _snapshot() {
     final state = _player.sequenceState;

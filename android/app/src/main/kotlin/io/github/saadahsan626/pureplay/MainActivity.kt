@@ -1,5 +1,6 @@
 package io.github.saadahsan626.pureplay
 
+import android.content.Context
 import android.graphics.drawable.Animatable2
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
@@ -13,11 +14,11 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
+import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
-    private var mediaChannel: MediaChannel? = null
     private var legacySplash: View? = null
     private var logoFinished = false
     private var flutterReady = false
@@ -34,15 +35,15 @@ class MainActivity : FlutterActivity() {
         startedBefore = true
     }
 
+    /** Shared with the playback service, so music goes on after this screen is closed. */
+    override fun provideFlutterEngine(context: Context): FlutterEngine =
+        AudioServicePlugin.getFlutterEngine(context)
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        mediaChannel = MediaChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
-    }
-
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        mediaChannel?.close()
-        mediaChannel = null
-        super.cleanUpFlutterEngine(flutterEngine)
+        if (!flutterEngine.plugins.has(MediaChannel::class.java)) {
+            flutterEngine.plugins.add(MediaChannel())
+        }
     }
 
     override fun onFlutterUiDisplayed() {
