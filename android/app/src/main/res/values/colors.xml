@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="graphite">#141413</color>
+    <color name="splash_track">#2A2A27</color>
+    <color name="leader_yellow">#F2C230</color>
+    <color name="leader_amber">#A8730A</color>
+</resources>
