@@ -12,6 +12,8 @@ import '../../../../core/widgets/media_search_field.dart';
 import '../../../../core/widgets/message_card.dart';
 import '../notifiers/song_list_notifier.dart';
 import '../notifiers/songs_notifier.dart';
+import '../widgets/mini_player.dart';
+import '../widgets/play_from_list.dart';
 import '../widgets/song_tile.dart';
 
 class SongsScreen extends ConsumerWidget {
@@ -28,6 +30,7 @@ class SongsScreen extends ConsumerWidget {
     final list = ref.read(songListProvider.notifier);
     return MediaListScaffold(
       title: 'Songs',
+      bottom: const MiniPlayer(),
       search: MediaSearchField(hint: 'Search songs', onChanged: list.search),
       options: const [_SortMenu(), _GroupMenu()],
       onScanAgain: ref.read(songsProvider.notifier).scanAgain,
@@ -95,7 +98,14 @@ class _SongRows extends ConsumerWidget {
           title: title,
           count: count,
         ),
-        SongRow(:final song) => SongTile(key: ValueKey(song.id), song: song),
+        SongRow(:final song) => SongTile(
+          key: ValueKey(song.id),
+          song: song,
+          onTap: () => playFromList(context, ref, [
+            for (final row in rows)
+              if (row is SongRow) row.song,
+          ], song),
+        ),
       },
     );
   }

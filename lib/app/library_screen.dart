@@ -7,6 +7,7 @@ import '../core/media_access/presentation/widgets/access_card.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/pureplay_mark.dart';
 import '../features/music/presentation/notifiers/songs_notifier.dart';
+import '../features/music/presentation/widgets/mini_player.dart';
 import '../features/music/presentation/widgets/songs_section.dart';
 import '../features/video/presentation/notifiers/videos_notifier.dart';
 import '../features/video/presentation/widgets/videos_section.dart';
@@ -51,6 +52,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ),
     );
     return Scaffold(
+      bottomNavigationBar: const MiniPlayer(),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),

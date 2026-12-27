@@ -6,6 +6,7 @@ import '../../../../core/media_access/presentation/widgets/media_async_view.dart
 import '../../../../core/widgets/media_section.dart';
 import '../notifiers/songs_notifier.dart';
 import '../screens/songs_screen.dart';
+import 'play_from_list.dart';
 import 'song_tile.dart';
 
 /// The newest songs, with a way to the full list.
@@ -33,7 +34,11 @@ class SongsSection extends ConsumerWidget {
         builder: (items) => Column(
           children: [
             for (final song in items.take(_shown))
-              SongTile(key: ValueKey(song.id), song: song),
+              SongTile(
+                key: ValueKey(song.id),
+                song: song,
+                onTap: () => playFromList(context, ref, items, song),
+              ),
           ],
         ),
       ),

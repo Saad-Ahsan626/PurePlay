@@ -11,6 +11,7 @@ class MediaListScaffold extends StatelessWidget {
     required this.options,
     required this.onScanAgain,
     required this.sliver,
+    this.bottom,
   });
 
   final String title;
@@ -18,11 +19,13 @@ class MediaListScaffold extends StatelessWidget {
   final List<Widget> options;
   final Future<void> Function() onScanAgain;
   final Widget sliver;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
     const side = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
     return Scaffold(
+      bottomNavigationBar: bottom,
       appBar: AppBar(
         title: Text(title),
         actions: [

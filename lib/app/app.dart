@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../features/music/presentation/widgets/player_messages.dart';
 import 'library_screen.dart';
 
 class PurePlayApp extends StatelessWidget {
@@ -19,6 +20,7 @@ class PurePlayApp extends StatelessWidget {
         title: 'PurePlay',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
+        builder: (_, child) => PlayerMessages(child: child!),
         home: const LibraryScreen(),
       ),
     );

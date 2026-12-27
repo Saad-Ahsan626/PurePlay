@@ -2,51 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/media_thumbnail.dart';
 import '../../../../core/widgets/media_tile.dart';
 import '../../domain/entities/song.dart';
-import '../../domain/usecases/get_song_artwork.dart';
-import '../notifiers/song_artwork_provider.dart';
+import '../notifiers/player_notifier.dart';
+import 'song_artwork.dart';
 
-class SongTile extends StatelessWidget {
-  const SongTile({super.key, required this.song});
+class SongTile extends ConsumerWidget {
+  const SongTile({
+    super.key,
+    required this.song,
+    required this.onTap,
+    this.action,
+  });
 
   final Song song;
+  final VoidCallback onTap;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MediaTile(
-      leading: _Artwork(song: song),
+      leading: SongArtwork(song: song),
       title: song.title,
-      subtitle: song.artist.match(() => song.folder, (artist) => artist),
+      subtitle: song.byline,
       duration: formatDuration(song.duration),
+      isCurrent: ref.watch(
+        playerProvider.select((player) => player.current?.id == song.id),
+      ),
+      onTap: onTap,
+      action: action,
     );
   }
 }
 
-class _Artwork extends ConsumerWidget {
-  const _Artwork({required this.song});
-
-  static const double _side = 48;
-  static const _pixels = 160;
-
-  final Song song;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final params = GetSongArtworkParams(
-      songId: song.id,
-      albumId: song.albumId,
-      size: _pixels,
-    );
-    final bytes = ref.watch(
-      songArtworkProvider(params).select((art) => art.value?.toNullable()),
-    );
-    return MediaThumbnail(
-      bytes: bytes,
-      width: _side,
-      height: _side,
-      icon: Icons.music_note_outlined,
-    );
-  }
+extension SongByline on Song {
+  /// The artist, or the folder when the file has no artist.
+  String get byline => artist.match(() => folder, (name) => name);
 }

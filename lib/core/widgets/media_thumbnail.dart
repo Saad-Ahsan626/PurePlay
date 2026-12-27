@@ -13,20 +13,26 @@ class MediaThumbnail extends StatelessWidget {
     required this.width,
     required this.height,
     required this.icon,
+    this.radius = AppRadius.thumbnail,
   });
 
   final Uint8List? bytes;
   final double width;
   final double height;
   final IconData icon;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Icon(icon, color: AppColors.softGrey);
+    final placeholder = Icon(
+      icon,
+      size: width > 100 ? 64 : 24,
+      color: AppColors.softGrey,
+    );
     final image = bytes;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.thumbnail),
+        borderRadius: BorderRadius.circular(radius),
         child: Container(
           width: width,
           height: height,
