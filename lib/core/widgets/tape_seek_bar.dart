@@ -11,11 +11,15 @@ class TapeSeekBar extends StatefulWidget {
     required this.position,
     required this.duration,
     required this.onSeek,
+    this.timeColor,
   });
 
   final Duration position;
   final Duration duration;
   final Future<void> Function(Duration position) onSeek;
+
+  /// For times that sit on a picture and need more contrast.
+  final Color? timeColor;
 
   @override
   State<TapeSeekBar> createState() => _TapeSeekBarState();
@@ -52,6 +56,7 @@ class _TapeSeekBarState extends State<TapeSeekBar> {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: widget.timeColor,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final total = formatDuration(widget.duration);

@@ -44,6 +44,9 @@ class MainActivity : FlutterActivity() {
         if (!flutterEngine.plugins.has(MediaChannel::class.java)) {
             flutterEngine.plugins.add(MediaChannel())
         }
+        if (!flutterEngine.plugins.has(ScreenChannel::class.java)) {
+            flutterEngine.plugins.add(ScreenChannel())
+        }
     }
 
     override fun onFlutterUiDisplayed() {

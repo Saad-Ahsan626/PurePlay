@@ -7,6 +7,8 @@ import '../../../../core/widgets/media_tile.dart';
 import '../../domain/entities/video.dart';
 import '../../domain/usecases/get_video_thumbnail.dart';
 import '../notifiers/video_thumbnail_provider.dart';
+import '../screens/video_player_screen.dart';
+import 'watched_bar.dart';
 
 class VideoTile extends StatelessWidget {
   const VideoTile({super.key, required this.video});
@@ -19,7 +21,11 @@ class VideoTile extends StatelessWidget {
       leading: _Thumbnail(videoId: video.id),
       title: video.name,
       subtitle: '${video.folder}, ${formatSize(video.sizeBytes)}',
-      duration: formatDuration(video.duration),
+      // Android doesn't know the length of some formats, such as AVI.
+      duration: video.duration == Duration.zero
+          ? ''
+          : formatDuration(video.duration),
+      onTap: () => VideoPlayerScreen.open(context, video),
     );
   }
 }
@@ -39,11 +45,21 @@ class _Thumbnail extends ConsumerWidget {
         params,
       ).select((image) => image.value?.toNullable()),
     );
-    return MediaThumbnail(
-      bytes: bytes,
-      width: 88,
-      height: 52,
-      icon: Icons.videocam_outlined,
+    return Stack(
+      children: [
+        MediaThumbnail(
+          bytes: bytes,
+          width: 88,
+          height: 52,
+          icon: Icons.videocam_outlined,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: WatchedBar(videoId: videoId),
+        ),
+      ],
     );
   }
 }

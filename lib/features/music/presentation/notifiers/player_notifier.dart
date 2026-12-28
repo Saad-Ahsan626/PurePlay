@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
+import '../../../../core/playback/playing_now.dart';
 import '../../../../core/utils/typedefs.dart';
 import '../../di/player_providers.dart';
 import '../../domain/entities/playback.dart';
@@ -35,19 +36,26 @@ class PlayerNotifier extends Notifier<Playback> {
         .watch(watchPlaybackProvider)
         .call()
         .listen(
-          (result) => result.fold(
-            (failure) => _show(failure.message),
-            (now) => state = now,
-          ),
+          (result) => result.fold((failure) => _show(failure.message), _update),
         );
     final unplayable = ref
         .watch(watchUnplayableProvider)
         .call()
         .listen((_) => _show("This file can't be played"));
     ref
+      ..listen(playingNowProvider, (_, player) {
+        if (player == PlayingNow.video && state.isPlaying) togglePlay();
+      })
       ..onDispose(playback.cancel)
       ..onDispose(unplayable.cancel);
     return const Playback.empty();
+  }
+
+  void _update(Playback now) {
+    if (now.isPlaying && !state.isPlaying) {
+      ref.read(playingNowProvider.notifier).started(PlayingNow.music);
+    }
+    state = now;
   }
 
   Future<void> play(List<Song> songs, {required int startIndex}) => _run(

@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
+import '../../../../core/storage/json_file.dart';
 import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
 import '../models/saved_playback.dart';
@@ -12,14 +12,15 @@ import 'music_player_data_source.dart';
 ///
 /// The queue can be long and rarely changes, so it has its own file.
 class SavedPlaybackDataSource {
-  SavedPlaybackDataSource(this._folder);
+  SavedPlaybackDataSource(Future<Directory> Function() folder)
+    : _queue = JsonFile(folder, 'queue.json'),
+      _state = JsonFile(folder, 'playback.json');
 
-  static const _queueFile = 'queue.json';
-  static const _stateFile = 'playback.json';
   static const _whilePlaying = Duration(seconds: 10);
   static const _afterChange = Duration(milliseconds: 500);
 
-  final Future<Directory> Function() _folder;
+  final JsonFile _queue;
+  final JsonFile _state;
   Future<void> _lastWrite = Future.value();
   List<int> _savedIds = const [];
   StreamSubscription<void>? _changes;
@@ -29,12 +30,9 @@ class SavedPlaybackDataSource {
   /// Null when nothing was saved or the files can't be read.
   Future<SavedPlayback?> read() async {
     try {
-      final folder = await _folder();
-      final queue = File('${folder.path}/$_queueFile');
-      final state = File('${folder.path}/$_stateFile');
-      if (!await queue.exists() || !await state.exists()) return null;
-      final songs = jsonDecode(await queue.readAsString()) as List<Object?>;
-      final now = jsonDecode(await state.readAsString()) as Map;
+      final songs = await _queue.read() as List<Object?>?;
+      final now = await _state.read() as Map?;
+      if (songs == null || now == null) return null;
       return SavedPlayback(
         songs: [
           for (final song in songs)
@@ -96,15 +94,14 @@ class SavedPlaybackDataSource {
   }
 
   Future<void> _write(SavedPlayback now) async {
-    final folder = await _folder();
     final ids = [for (final song in now.songs) song.id];
     if (!_sameIds(ids)) {
-      await _replace(folder, _queueFile, [
+      await _queue.write([
         for (final Song song in now.songs) SongModel.fromEntity(song).toMap(),
       ]);
       _savedIds = ids;
     }
-    await _replace(folder, _stateFile, {
+    await _state.write({
       'songId': now.songId,
       'positionMs': now.position.inMilliseconds,
       'isShuffled': now.isShuffled,
@@ -118,12 +115,5 @@ class SavedPlaybackDataSource {
       if (ids[i] != _savedIds[i]) return false;
     }
     return true;
-  }
-
-  /// Writes beside the old file first, so a crash can't leave half a file.
-  Future<void> _replace(Directory folder, String name, Object content) async {
-    final next = File('${folder.path}/$name.new');
-    await next.writeAsString(jsonEncode(content), flush: true);
-    await next.rename('${folder.path}/$name');
   }
 }

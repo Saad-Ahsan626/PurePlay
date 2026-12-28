@@ -12,11 +12,16 @@ import 'package:pureplay/features/music/di/player_providers.dart';
 import 'package:pureplay/features/music/domain/entities/song.dart';
 import 'package:pureplay/features/music/domain/repositories/music_repository.dart';
 import 'package:pureplay/features/music/domain/repositories/player_repository.dart';
+import 'package:pureplay/features/video/di/video_player_providers.dart';
 import 'package:pureplay/features/video/di/video_providers.dart';
 import 'package:pureplay/features/video/domain/entities/video.dart';
+import 'package:pureplay/features/video/domain/repositories/screen_repository.dart';
+import 'package:pureplay/features/video/domain/repositories/video_player_repository.dart';
 import 'package:pureplay/features/video/domain/repositories/video_repository.dart';
+import 'package:pureplay/features/video/domain/repositories/watch_history_repository.dart';
 
 import 'fake_player.dart';
+import 'fake_video_player.dart';
 
 const allAccess = LibraryAccess(
   audio: MediaAccess.granted,
@@ -118,9 +123,18 @@ List<Override> overrides({
   MusicRepository? music,
   VideoRepository? video,
   PlayerRepository? player,
+  VideoPlayerRepository? videoPlayer,
+  ScreenRepository? screen,
+  WatchHistoryRepository? history,
 }) => [
   mediaAccessRepositoryProvider.overrideWithValue(access),
   musicRepositoryProvider.overrideWithValue(music ?? FakeMusic()),
   videoRepositoryProvider.overrideWithValue(video ?? FakeVideo()),
   playerRepositoryProvider.overrideWithValue(player ?? FakePlayer()),
+  videoPlayerRepositoryProvider.overrideWithValue(
+    videoPlayer ?? FakeVideoPlayer(),
+  ),
+  videoControllerProvider.overrideWithValue(null),
+  screenRepositoryProvider.overrideWithValue(screen ?? FakeScreen()),
+  watchHistoryRepositoryProvider.overrideWithValue(history ?? FakeHistory()),
 ];

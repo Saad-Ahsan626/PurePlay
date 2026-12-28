@@ -7,6 +7,12 @@ abstract final class AppColors {
   static const warmWhite = Color(0xFFEFEDE6);
   static const softGrey = Color(0xFFA5A39B);
 
+  /// Around a video picture.
+  static const black = Color(0xFF000000);
+
+  /// Behind controls and subtitles that sit on a picture.
+  static const scrim = Color(0xA6141413);
+
   /// Only for the logo, the main play button and whatever is playing now.
   static const leaderYellow = Color(0xFFF2C230);
 
