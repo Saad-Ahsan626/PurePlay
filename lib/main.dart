@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'app/lists/media_extras.dart';
+import 'app/lists/play_recorder.dart';
 import 'features/music/di/player_providers.dart';
 
 void main() {
@@ -15,10 +17,15 @@ void main() {
     yield LicenseEntryWithLineBreaks(['Schibsted Grotesk'], license);
   });
   // No automatic retry: a refused permission should show its message at once.
-  final container = ProviderContainer(retry: (_, _) => null);
+  final container = ProviderContainer(
+    retry: (_, _) => null,
+    overrides: mediaExtras,
+  );
   // Not left to a screen, because a headphone button can start the app without
   // opening one.
   unawaited(container.read(startPlayerProvider).call());
+  // Counts plays, also when music was started without opening the app.
+  container.listen(playRecorderProvider, (_, _) {});
   _whenOpened(
     () => runApp(
       UncontrolledProviderScope(

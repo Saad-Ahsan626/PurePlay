@@ -1,0 +1,1 @@
+enum FavouriteKind { songs, videos }

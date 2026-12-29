@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final playerMessageProvider = NotifierProvider<PlayerMessageNotifier, String?>(
-  PlayerMessageNotifier.new,
+final messageProvider = NotifierProvider<MessageNotifier, String?>(
+  MessageNotifier.new,
 );
 
 /// A short message that goes away by itself.
-class PlayerMessageNotifier extends Notifier<String?> {
+class MessageNotifier extends Notifier<String?> {
   static const _visibleFor = Duration(seconds: 4);
 
   Timer? _timer;

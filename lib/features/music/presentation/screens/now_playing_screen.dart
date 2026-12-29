@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/tape_seek_bar.dart';
 import '../../domain/entities/playback.dart';
 import '../notifiers/player_notifier.dart';
+import '../song_extras.dart';
 import '../widgets/player_controls.dart';
 import '../widgets/song_artwork.dart';
 import '../widgets/song_tile.dart';
@@ -63,26 +64,30 @@ class NowPlayingScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          song.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleLarge,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              song.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleLarge,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              song.byline,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodyMedium,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          song.byline,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodyMedium,
-                        ),
-                      ],
-                    ),
+                      ),
+                      ?ref.watch(songButtonsProvider)?.call(song),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   const _SeekBar(),

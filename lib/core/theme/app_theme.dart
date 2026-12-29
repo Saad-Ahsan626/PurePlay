@@ -85,6 +85,21 @@ abstract final class AppTheme {
       color: AppColors.raised,
       elevation: 0,
     ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: AppColors.raised,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.card)),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.raised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
+      ),
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.warmWhite,
       refreshBackgroundColor: AppColors.track,

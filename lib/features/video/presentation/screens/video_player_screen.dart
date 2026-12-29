@@ -73,7 +73,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
           children: [
             const VideoSurface(),
             const VideoGestures(),
-            VideoControls(title: widget.video.name),
+            VideoControls(video: widget.video),
             const VideoHintView(),
           ],
         ),

@@ -4,16 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/tape_seek_bar.dart';
+import '../../domain/entities/video.dart';
 import '../../domain/entities/video_playback.dart';
 import '../notifiers/video_player_notifier.dart';
 import '../notifiers/video_view_notifier.dart';
+import '../video_extras.dart';
 import 'video_sheets.dart';
 
 /// Everything over the picture. Empty places let gestures through.
 class VideoControls extends ConsumerWidget {
-  const VideoControls({super.key, required this.title});
+  const VideoControls({super.key, required this.video});
 
-  final String title;
+  final Video video;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,7 +38,7 @@ class VideoControls extends ConsumerWidget {
           SafeArea(
             child: Column(
               children: [
-                _TopBar(title: title),
+                _TopBar(video: video),
                 const Expanded(child: Center(child: _Transport())),
                 const _BottomBar(),
               ],
@@ -48,24 +50,26 @@ class VideoControls extends ConsumerWidget {
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
+class _TopBar extends ConsumerWidget {
+  const _TopBar({required this.video});
 
-  final String title;
+  final Video video;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
       const BackButton(),
       Expanded(
         child: Text(
-          title,
+          video.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleMedium,
         ),
       ),
-      const SizedBox(width: AppSpacing.lg),
+      const SizedBox(width: AppSpacing.sm),
+      ?ref.watch(videoButtonsProvider)?.call(video),
+      const SizedBox(width: AppSpacing.sm),
     ],
   );
 }

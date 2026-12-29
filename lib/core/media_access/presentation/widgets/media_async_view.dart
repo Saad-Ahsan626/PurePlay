@@ -14,7 +14,8 @@ class MediaAsyncView<T> extends StatelessWidget {
     super.key,
     required this.value,
     required this.kind,
-    required this.emptyMessage,
+    this.emptyMessage = '',
+    this.empty,
     required this.onScanAgain,
     required this.builder,
   });
@@ -22,6 +23,9 @@ class MediaAsyncView<T> extends StatelessWidget {
   final AsyncValue<List<T>> value;
   final MediaKind kind;
   final String emptyMessage;
+
+  /// Shown instead of [emptyMessage] when scanning again would not help.
+  final Widget? empty;
   final VoidCallback onScanAgain;
   final Widget Function(List<T> items) builder;
 
@@ -40,7 +44,8 @@ class MediaAsyncView<T> extends StatelessWidget {
         Failure(message: final text) => message(text),
         _ => message('Something went wrong'),
       },
-      data: (items) => items.isEmpty ? message(emptyMessage) : builder(items),
+      data: (items) =>
+          items.isEmpty ? empty ?? message(emptyMessage) : builder(items),
     );
   }
 }

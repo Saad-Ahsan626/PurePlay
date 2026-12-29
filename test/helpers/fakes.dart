@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:pureplay/app/lists/media_extras.dart';
 import 'package:pureplay/core/error/failures.dart';
 import 'package:pureplay/core/media_access/di/media_access_providers.dart';
 import 'package:pureplay/core/media_access/domain/entities/library_access.dart';
@@ -12,6 +13,8 @@ import 'package:pureplay/features/music/di/player_providers.dart';
 import 'package:pureplay/features/music/domain/entities/song.dart';
 import 'package:pureplay/features/music/domain/repositories/music_repository.dart';
 import 'package:pureplay/features/music/domain/repositories/player_repository.dart';
+import 'package:pureplay/features/playlists/di/playlists_providers.dart';
+import 'package:pureplay/features/playlists/domain/repositories/saved_lists_repository.dart';
 import 'package:pureplay/features/video/di/video_player_providers.dart';
 import 'package:pureplay/features/video/di/video_providers.dart';
 import 'package:pureplay/features/video/domain/entities/video.dart';
@@ -21,6 +24,7 @@ import 'package:pureplay/features/video/domain/repositories/video_repository.dar
 import 'package:pureplay/features/video/domain/repositories/watch_history_repository.dart';
 
 import 'fake_player.dart';
+import 'fake_saved_lists.dart';
 import 'fake_video_player.dart';
 
 const allAccess = LibraryAccess(
@@ -126,7 +130,10 @@ List<Override> overrides({
   VideoPlayerRepository? videoPlayer,
   ScreenRepository? screen,
   WatchHistoryRepository? history,
+  SavedListsRepository? lists,
 }) => [
+  ...mediaExtras,
+  savedListsRepositoryProvider.overrideWithValue(lists ?? FakeSavedLists()),
   mediaAccessRepositoryProvider.overrideWithValue(access),
   musicRepositoryProvider.overrideWithValue(music ?? FakeMusic()),
   videoRepositoryProvider.overrideWithValue(video ?? FakeVideo()),

@@ -11,6 +11,7 @@ import '../features/music/presentation/widgets/mini_player.dart';
 import '../features/music/presentation/widgets/songs_section.dart';
 import '../features/video/presentation/notifiers/videos_notifier.dart';
 import '../features/video/presentation/widgets/videos_section.dart';
+import 'lists/lists_screen.dart';
 
 /// Songs and videos on one screen. Only `app` may combine features.
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -61,11 +62,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               children: [
                 const ExcludeSemantics(child: PurePlayMark(height: 32)),
                 const SizedBox(width: AppSpacing.md),
-                Flexible(
+                Expanded(
                   child: Text(
                     'PurePlay',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Your lists',
+                  onPressed: () => ListsScreen.open(context),
+                  icon: const Icon(Icons.playlist_play),
                 ),
               ],
             ),

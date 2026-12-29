@@ -8,15 +8,16 @@ import '../../domain/entities/video.dart';
 import '../../domain/usecases/get_video_thumbnail.dart';
 import '../notifiers/video_thumbnail_provider.dart';
 import '../screens/video_player_screen.dart';
+import '../video_extras.dart';
 import 'watched_bar.dart';
 
-class VideoTile extends StatelessWidget {
+class VideoTile extends ConsumerWidget {
   const VideoTile({super.key, required this.video});
 
   final Video video;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MediaTile(
       leading: _Thumbnail(videoId: video.id),
       title: video.name,
@@ -26,6 +27,7 @@ class VideoTile extends StatelessWidget {
           ? ''
           : formatDuration(video.duration),
       onTap: () => VideoPlayerScreen.open(context, video),
+      action: ref.watch(videoMenuProvider)?.call(video),
     );
   }
 }

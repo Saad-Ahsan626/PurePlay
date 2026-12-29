@@ -5,6 +5,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/media_tile.dart';
 import '../../domain/entities/song.dart';
 import '../notifiers/player_notifier.dart';
+import '../song_extras.dart';
 import 'song_artwork.dart';
 
 class SongTile extends ConsumerWidget {
@@ -17,6 +18,8 @@ class SongTile extends ConsumerWidget {
 
   final Song song;
   final VoidCallback onTap;
+
+  /// The button at the end. Without one, `app` puts its menu there.
   final Widget? action;
 
   @override
@@ -30,7 +33,7 @@ class SongTile extends ConsumerWidget {
         playerProvider.select((player) => player.current?.id == song.id),
       ),
       onTap: onTap,
-      action: action,
+      action: action ?? ref.watch(songMenuProvider)?.call(song),
     );
   }
 }

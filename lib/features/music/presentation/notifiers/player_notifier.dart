@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
+import '../../../../core/messages/message_notifier.dart';
 import '../../../../core/playback/playing_now.dart';
 import '../../../../core/utils/typedefs.dart';
 import '../../di/player_providers.dart';
@@ -12,7 +13,6 @@ import '../../domain/usecases/seek_to.dart';
 import '../../domain/usecases/set_repeat.dart';
 import '../../domain/usecases/set_shuffle.dart';
 import '../../domain/usecases/skip_to_song.dart';
-import 'player_message_notifier.dart';
 
 final playerProvider = NotifierProvider<PlayerNotifier, Playback>(
   PlayerNotifier.new,
@@ -104,6 +104,5 @@ class PlayerNotifier extends Notifier<Playback> {
     if (ref.mounted) result.match((failure) => _show(failure.message), (_) {});
   }
 
-  void _show(String text) =>
-      ref.read(playerMessageProvider.notifier).show(text);
+  void _show(String text) => ref.read(messageProvider.notifier).show(text);
 }
