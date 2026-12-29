@@ -106,6 +106,29 @@ class FakeVideoPlayer implements VideoPlayerRepository {
 class FakeScreen implements ScreenRepository {
   final levels = {ScreenLevel.brightness: 0.5, ScreenLevel.volume: 0.5};
   int resets = 0;
+  bool allowsSmallWindow = true;
+  ({int width, int height, bool whenLeaving})? window;
+  final small = StreamController<bool>.broadcast();
+
+  @override
+  ResultStream<bool> watchSmallWindow() => small.stream.map(Right.new);
+
+  @override
+  ResultFuture<Unit> setSmallWindow({
+    required int width,
+    required int height,
+    required bool whenLeaving,
+  }) async {
+    window = (width: width, height: height, whenLeaving: whenLeaving);
+    return const Right(unit);
+  }
+
+  @override
+  ResultFuture<Unit> openSmallWindow() async {
+    if (!allowsSmallWindow) return const Left(MediaFailure('Not allowed'));
+    small.add(true);
+    return const Right(unit);
+  }
 
   @override
   ResultFuture<double> getLevel(ScreenLevel level) async =>

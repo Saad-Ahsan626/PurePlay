@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/sleep_timer_button.dart';
 import '../../../../core/widgets/tape_seek_bar.dart';
 import '../../domain/entities/video.dart';
 import '../../domain/entities/video_playback.dart';
@@ -69,6 +70,12 @@ class _TopBar extends ConsumerWidget {
       ),
       const SizedBox(width: AppSpacing.sm),
       ?ref.watch(videoButtonsProvider)?.call(video),
+      const SleepTimerButton(),
+      IconButton(
+        tooltip: 'Small window',
+        onPressed: ref.read(videoViewProvider.notifier).openSmallWindow,
+        icon: const Icon(Icons.picture_in_picture_alt_outlined),
+      ),
       const SizedBox(width: AppSpacing.sm),
     ],
   );

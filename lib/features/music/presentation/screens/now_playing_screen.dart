@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/sleep_timer_button.dart';
 import '../../../../core/widgets/tape_seek_bar.dart';
 import '../../domain/entities/playback.dart';
 import '../notifiers/player_notifier.dart';
@@ -11,6 +12,7 @@ import '../song_extras.dart';
 import '../widgets/player_controls.dart';
 import '../widgets/song_artwork.dart';
 import '../widgets/song_tile.dart';
+import 'lyrics_screen.dart';
 import 'queue_screen.dart';
 
 class NowPlayingScreen extends ConsumerWidget {
@@ -38,6 +40,14 @@ class NowPlayingScreen extends ConsumerWidget {
         ),
         title: Text('Playing from ${song.folder}', style: text.bodyMedium),
         actions: [
+          const SleepTimerButton(forSongs: true),
+          IconButton(
+            tooltip: 'Lyrics',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const LyricsScreen()),
+            ),
+            icon: const Icon(Icons.lyrics_outlined),
+          ),
           IconButton(
             tooltip: 'Queue',
             onPressed: () => Navigator.of(context).push(

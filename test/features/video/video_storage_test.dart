@@ -6,7 +6,7 @@ import 'package:pureplay/core/error/failures.dart';
 import 'package:pureplay/core/storage/json_file.dart';
 import 'package:pureplay/features/video/data/datasources/screen_data_source.dart';
 import 'package:pureplay/features/video/data/datasources/subtitle_data_source.dart';
-import 'package:pureplay/features/video/data/models/subtitle_file.dart';
+import 'package:pureplay/core/files/text_file.dart';
 import 'package:pureplay/features/video/data/repositories/screen_repository_impl.dart';
 import 'package:pureplay/features/video/data/repositories/watch_history_repository_impl.dart';
 import 'package:pureplay/features/video/domain/entities/video_playback.dart';
@@ -56,7 +56,7 @@ void main() {
 
   test('a picked subtitle file is kept for its video', () async {
     final source = SubtitleDataSource(() async => folder);
-    await source.save(7, const SubtitleFile(name: 'Film.SRT', text: 'دوسری'));
+    await source.save(7, const TextFile(name: 'Film.SRT', text: 'دوسری'));
     expect((await source.read(7))!.text, 'دوسری');
     expect(await source.read(8), isNull);
     await File('${folder.path}/subtitle_7.json').writeAsString('{');
@@ -65,10 +65,13 @@ void main() {
 
   test('only subtitle files are supported', () {
     bool isSupported(String name) =>
-        SubtitleFile(name: name, text: 'Hello').isSupported;
+        TextFile(name: name, text: 'Hello').endsWithAny(const ['.srt']);
     expect(isSupported('Film.SRT'), isTrue);
     expect(isSupported('Film.mp4'), isFalse);
-    expect(const SubtitleFile(name: 'a.srt', text: '').isSupported, isFalse);
+    expect(
+      const TextFile(name: 'a.srt', text: '').endsWithAny(const ['.srt']),
+      isFalse,
+    );
   });
 
   test('a refused volume change is a failure', () async {

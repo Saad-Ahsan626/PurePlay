@@ -1,7 +1,7 @@
 import 'dart:io';
 
+import '../../../../core/files/text_file.dart';
 import '../../../../core/storage/json_file.dart';
-import '../models/subtitle_file.dart';
 
 /// Keeps a copy of the subtitle file picked for each video, so it only has to
 /// be picked once.
@@ -10,12 +10,12 @@ class SubtitleDataSource {
 
   final Future<Directory> Function() _folder;
 
-  Future<SubtitleFile?> read(int videoId) async {
+  Future<TextFile?> read(int videoId) async {
     try {
       final saved = await _file(videoId).read() as Map<String, Object?>?;
       return saved == null
           ? null
-          : SubtitleFile(
+          : TextFile(
               name: saved['name']! as String,
               text: saved['text']! as String,
             );
@@ -24,7 +24,7 @@ class SubtitleDataSource {
     }
   }
 
-  Future<void> save(int videoId, SubtitleFile subtitle) =>
+  Future<void> save(int videoId, TextFile subtitle) =>
       _file(videoId).write({'name': subtitle.name, 'text': subtitle.text});
 
   JsonFile _file(int videoId) => JsonFile(_folder, 'subtitle_$videoId.json');

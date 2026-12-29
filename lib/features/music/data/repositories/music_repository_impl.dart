@@ -24,9 +24,13 @@ class MusicRepositoryImpl implements MusicRepository {
     required int songId,
     required int albumId,
     required int size,
+    required bool isVideo,
   }) => guardMedia(
-    () async =>
-        Option.fromNullable(await _source.getArtwork(songId, albumId, size)),
+    () async => Option.fromNullable(
+      await (isVideo
+          ? _source.getVideoFrame(songId, size)
+          : _source.getArtwork(songId, albumId, size)),
+    ),
     message: 'Artwork could not be read',
   );
 }

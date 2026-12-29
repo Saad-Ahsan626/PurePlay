@@ -100,6 +100,23 @@ abstract final class AppTheme {
         ),
       ),
     ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.graphite
+            : AppColors.softGrey,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.warmWhite
+            : AppColors.raised,
+      ),
+    ),
+    sliderTheme: const SliderThemeData(
+      activeTrackColor: AppColors.warmWhite,
+      inactiveTrackColor: AppColors.track,
+      thumbColor: AppColors.warmWhite,
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.warmWhite,
       refreshBackgroundColor: AppColors.track,

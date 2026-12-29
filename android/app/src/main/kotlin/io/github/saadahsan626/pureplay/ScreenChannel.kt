@@ -1,45 +1,57 @@
 package io.github.saadahsan626.pureplay
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Rational
 import android.view.WindowManager
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
-import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
-import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
-/** Brightness, volume, headphone buttons and Android's file picker, for the video player. */
+/** Brightness, volume, headphone buttons and the small window, for the video player. */
 class ScreenChannel :
     FlutterPlugin,
     ActivityAware,
-    MethodChannel.MethodCallHandler,
-    PluginRegistry.ActivityResultListener {
+    MethodChannel.MethodCallHandler {
     private lateinit var context: Context
     private lateinit var channel: MethodChannel
     private val mainThread = Handler(Looper.getMainLooper())
-    private val files = Executors.newSingleThreadExecutor()
     private var binding: ActivityPluginBinding? = null
-    private var picking: MethodChannel.Result? = null
     private var session: MediaSession? = null
     private var musicController: MediaController? = null
+
+    // The small window, which Android calls picture in picture.
+    private var hasSmallWindow = false
+    private var opensWhenLeaving = false
+    private var isPlaying = false
+    private var shape = Rational(16, 9)
+    private val leaving = PluginRegistry.UserLeaveHintListener(::onLeaving)
+    private val smallWindowButton = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) =
+            channel.invokeMethod(if (isPlaying) "pause" else "play", null)
+    }
 
     private val audio get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
@@ -47,11 +59,19 @@ class ScreenChannel :
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "pureplay/screen")
         channel.setMethodCallHandler(this)
+        hasSmallWindow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ContextCompat.registerReceiver(
+            context,
+            smallWindowButton,
+            IntentFilter(PLAY_PAUSE),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
-        files.shutdownNow()
+        context.unregisterReceiver(smallWindowButton)
         releaseButtons()
     }
 
@@ -72,6 +92,15 @@ class ScreenChannel :
             return
         }
         when (call.method) {
+            "setSmallWindow" -> {
+                setSmallWindow(
+                    activity,
+                    Rational(call.argument<Int>("width")!!, call.argument<Int>("height")!!),
+                    call.argument<Boolean>("whenLeaving")!!,
+                )
+                result.success(null)
+            }
+            "openSmallWindow" -> result.success(openSmallWindow(activity))
             "getBrightness" -> result.success(brightness(activity))
             "setBrightness" -> {
                 // At 0 some phones turn the screen fully black.
@@ -93,7 +122,6 @@ class ScreenChannel :
             } catch (e: SecurityException) {
                 result.error("screen", e.message, null)
             }
-            "pickSubtitle" -> pickSubtitle(activity, result)
             else -> result.notImplemented()
         }
     }
@@ -105,7 +133,7 @@ class ScreenChannel :
                 object : MediaSession.Callback() {
                     // Never plays a video that can't be seen.
                     override fun onPlay() {
-                        if (binding?.activity?.hasWindowFocus() == true) {
+                        if (canBeSeen()) {
                             channel.invokeMethod("play", null)
                         }
                     }
@@ -133,6 +161,8 @@ class ScreenChannel :
                 .build(),
         )
         current.isActive = true
+        this.isPlaying = isPlaying
+        binding?.activity?.let(::updateSmallWindow)
     }
 
     private fun releaseButtons() {
@@ -141,7 +171,75 @@ class ScreenChannel :
         musicController = null
         session?.release()
         session = null
+        isPlaying = false
+        opensWhenLeaving = false
+        binding?.activity?.let(::updateSmallWindow)
     }
+
+    private fun canBeSeen(): Boolean {
+        val activity = binding?.activity ?: return false
+        return activity.hasWindowFocus() || (hasSmallWindow && activity.isInPictureInPictureMode)
+    }
+
+    private fun setSmallWindow(activity: Activity, shape: Rational, whenLeaving: Boolean) {
+        // Android refuses anything narrower or wider.
+        this.shape = when {
+            shape < NARROWEST -> NARROWEST
+            shape > WIDEST -> WIDEST
+            else -> shape
+        }
+        opensWhenLeaving = whenLeaving
+        updateSmallWindow(activity)
+    }
+
+    private fun openSmallWindow(activity: Activity): Boolean {
+        if (!hasSmallWindow || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        return try {
+            activity.enterPictureInPictureMode(smallWindow())
+        } catch (_: IllegalStateException) {
+            false
+        }
+    }
+
+    private fun updateSmallWindow(activity: Activity) {
+        if (!hasSmallWindow || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            activity.setPictureInPictureParams(smallWindow())
+        } catch (_: IllegalStateException) {
+            // The screen is closing.
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun smallWindow(): PictureInPictureParams {
+        val icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        val label = if (isPlaying) "Pause" else "Play"
+        val button = RemoteAction(
+            Icon.createWithResource(context, icon),
+            label,
+            label,
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(PLAY_PAUSE).setPackage(context.packageName),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
+        )
+        val window = PictureInPictureParams.Builder().setAspectRatio(shape).setActions(listOf(button))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setAutoEnterEnabled(opensWhenLeaving && isPlaying)
+        }
+        return window.build()
+    }
+
+    /** Android 12 and newer open the small window by themselves. */
+    private fun onLeaving() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || !opensWhenLeaving || !isPlaying) return
+        binding?.activity?.let(::openSmallWindow)
+    }
+
+    fun onSmallWindowChanged(isSmall: Boolean) =
+        channel.invokeMethod("smallWindow", isSmall)
 
     private fun maxVolume(): Int = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
@@ -156,83 +254,9 @@ class ScreenChannel :
         activity.window.attributes = activity.window.attributes.apply { screenBrightness = value }
     }
 
-    private fun pickSubtitle(activity: Activity, result: MethodChannel.Result) {
-        if (picking != null) {
-            result.success(null)
-            return
-        }
-        // Phones disagree about the type of an SRT file, so the name is checked afterwards.
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("*/*")
-        picking = result
-        try {
-            activity.startActivityForResult(intent, PICK_SUBTITLE)
-        } catch (e: android.content.ActivityNotFoundException) {
-            picking = null
-            result.error("screen", e.message, null)
-        }
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != PICK_SUBTITLE) return false
-        val result = picking ?: return true
-        picking = null
-        val uri = data?.data
-        if (resultCode != Activity.RESULT_OK || uri == null) {
-            result.success(null)
-            return true
-        }
-        files.execute {
-            try {
-                val subtitle = mapOf("name" to nameOf(uri), "text" to textOf(uri))
-                mainThread.post { result.success(subtitle) }
-            } catch (e: Exception) {
-                mainThread.post { result.error("screen", e.message, null) }
-            }
-        }
-        return true
-    }
-
-    private fun nameOf(uri: Uri): String =
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            .orEmpty()
-
-    /** Empty for a file that is far too large, such as a video picked by mistake. */
-    private fun textOf(uri: Uri): String {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val part = ByteArray(8192)
-            while (true) {
-                val count = input.read(part)
-                if (count < 0) break
-                out.write(part, 0, count)
-                if (out.size() > MAX_SUBTITLE_BYTES) return ""
-            }
-            out.toByteArray()
-        } ?: throw IOException("The file could not be opened")
-        return decode(bytes)
-    }
-
-    /** Subtitle files don't say how their letters are stored. Most are UTF-8. */
-    private fun decode(bytes: ByteArray): String {
-        fun startsWith(vararg mark: Int) =
-            bytes.size >= mark.size && mark.indices.all { bytes[it] == mark[it].toByte() }
-        return when {
-            startsWith(0xFF, 0xFE) || startsWith(0xFE, 0xFF) -> String(bytes, Charsets.UTF_16)
-            startsWith(0xEF, 0xBB, 0xBF) -> String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
-            else -> try {
-                Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
-            } catch (_: CharacterCodingException) {
-                String(bytes, Charset.forName("windows-1252"))
-            }
-        }
-    }
-
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         this.binding = binding
-        binding.addActivityResultListener(this)
+        binding.addOnUserLeaveHintListener(leaving)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
@@ -241,14 +265,13 @@ class ScreenChannel :
     override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
 
     override fun onDetachedFromActivity() {
-        binding?.removeActivityResultListener(this)
+        binding?.removeOnUserLeaveHintListener(leaving)
         binding = null
-        picking?.success(null)
-        picking = null
     }
 
     private companion object {
-        const val PICK_SUBTITLE = 4207
-        const val MAX_SUBTITLE_BYTES = 5 * 1024 * 1024
+        const val PLAY_PAUSE = "io.github.saadahsan626.pureplay.PLAY_PAUSE"
+        val NARROWEST = Rational(100, 239)
+        val WIDEST = Rational(239, 100)
     }
 }

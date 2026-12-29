@@ -28,6 +28,9 @@ abstract interface class PlayerRepository {
 
   ResultFuture<Unit> skipTo(int songId);
 
+  /// Moves the song when it is already in the queue.
+  ResultFuture<Unit> addToQueue(Song song, {required bool next});
+
   ResultFuture<Unit> removeFromQueue(int songId);
 
   ResultFuture<Unit> seekTo(Duration position);

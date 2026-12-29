@@ -10,6 +10,7 @@ class Song {
     required this.folder,
     required this.duration,
     required this.addedAt,
+    this.isVideo = false,
   });
 
   final int id;
@@ -20,4 +21,7 @@ class Song {
   final String folder;
   final Duration duration;
   final DateTime addedAt;
+
+  /// A video in the queue. Only its sound is played.
+  final bool isVideo;
 }

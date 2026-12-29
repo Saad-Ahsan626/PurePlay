@@ -2,20 +2,21 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/guard.dart';
+import '../../../../core/files/text_file.dart';
 import '../../../../core/utils/typedefs.dart';
 import '../../domain/entities/video_playback.dart';
 import '../../domain/repositories/video_player_repository.dart';
-import '../datasources/screen_data_source.dart';
 import '../datasources/subtitle_data_source.dart';
 import '../datasources/video_player_data_source.dart';
 
 class VideoPlayerRepositoryImpl implements VideoPlayerRepository {
-  VideoPlayerRepositoryImpl(this._player, this._subtitles, this._screen);
+  VideoPlayerRepositoryImpl(this._player, this._subtitles);
 
   final VideoPlayerDataSource _player;
   final SubtitleDataSource _subtitles;
-  final ScreenDataSource _screen;
   int? _videoId;
+
+  static const _subtitleEndings = ['.srt', '.vtt', '.ass', '.ssa'];
 
   @override
   ResultStream<VideoPlayback> watchPlayback() =>
@@ -57,12 +58,12 @@ class VideoPlayerRepositoryImpl implements VideoPlayerRepository {
   @override
   ResultFuture<bool> addSubtitle() async {
     final picked = await guardMedia(
-      _screen.pickSubtitle,
+      pickTextFile,
       message: 'This subtitle file could not be read',
     );
     return picked.fold(Left.new, (file) async {
       if (file == null) return const Right(false);
-      if (!file.isSupported) {
+      if (!file.endsWithAny(_subtitleEndings)) {
         return const Left(MediaFailure('Choose an SRT subtitle file'));
       }
       return guardMedia(() async {

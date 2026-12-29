@@ -17,7 +17,7 @@ class VideosSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final videos = ref.watch(videosProvider);
+    final videos = ref.watch(shownVideosProvider);
     final hasVideos = !videos.hasError && (videos.value?.isNotEmpty ?? false);
     return MediaSection(
       title: 'Videos',

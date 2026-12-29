@@ -12,6 +12,7 @@ class SongModel {
     required this.folder,
     required this.durationMs,
     required this.addedAtSeconds,
+    this.isVideo = false,
   });
 
   factory SongModel.fromMap(Map<Object?, Object?> map) => SongModel(
@@ -23,6 +24,7 @@ class SongModel {
     folder: map['folder'] as String? ?? '',
     durationMs: map['durationMs'] as int? ?? 0,
     addedAtSeconds: map['addedAtSeconds'] as int? ?? 0,
+    isVideo: map['isVideo'] as bool? ?? false,
   );
 
   factory SongModel.fromEntity(Song song) => SongModel(
@@ -34,6 +36,7 @@ class SongModel {
     folder: song.folder,
     durationMs: song.duration.inMilliseconds,
     addedAtSeconds: song.addedAt.millisecondsSinceEpoch ~/ 1000,
+    isVideo: song.isVideo,
   );
 
   final int id;
@@ -44,6 +47,7 @@ class SongModel {
   final String folder;
   final int durationMs;
   final int addedAtSeconds;
+  final bool isVideo;
 
   Map<String, Object?> toMap() => {
     'id': id,
@@ -54,6 +58,7 @@ class SongModel {
     'folder': folder,
     'durationMs': durationMs,
     'addedAtSeconds': addedAtSeconds,
+    'isVideo': isVideo,
   };
 
   Song toEntity() => Song(
@@ -65,5 +70,6 @@ class SongModel {
     folder: folder,
     duration: Duration(milliseconds: durationMs),
     addedAt: DateTime.fromMillisecondsSinceEpoch(addedAtSeconds * 1000),
+    isVideo: isVideo,
   );
 }

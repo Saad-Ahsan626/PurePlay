@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 import 'package:pureplay/app/app.dart';
 import 'package:pureplay/core/error/failures.dart';
+import 'package:pureplay/features/music/domain/entities/playback.dart';
 import 'package:pureplay/features/video/domain/entities/watched_video.dart';
 import 'package:pureplay/features/video/domain/repositories/screen_repository.dart';
 import 'package:pureplay/features/video/presentation/screens/video_player_screen.dart';
@@ -247,6 +248,59 @@ void main() {
     expect(find.text("This file can't be played"), findsOneWidget);
     await close(tester);
     expect(find.byType(VideoPlayerScreen), findsNothing);
+  });
+
+  testWidgets('the small window shows only the picture', (tester) async {
+    await openLibrary(tester);
+    await openVideo(tester);
+    expect(screen.window?.whenLeaving, isTrue);
+    expect(screen.window!.width, greaterThan(screen.window!.height));
+    await tap(tester, find.byTooltip('Small window'));
+    expect(find.byTooltip('Small window'), findsNothing);
+    expect(find.byTooltip('Pause'), findsNothing);
+    expect(player.now.isPlaying, isTrue);
+
+    screen.small.add(false);
+    await settle(tester);
+    screen.allowsSmallWindow = false;
+    if (find.byTooltip('Small window').evaluate().isEmpty) {
+      await tester.tapAt(const Offset(400, 200));
+      await settle(tester);
+    }
+    await tap(tester, find.byTooltip('Small window'));
+    expect(find.text('Not allowed'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('the sleep timer pauses a video', (tester) async {
+    await openLibrary(tester);
+    await openVideo(tester);
+    await tap(tester, find.byTooltip('Sleep timer'));
+    expect(find.text('At the end of this song'), findsNothing);
+    await tap(tester, find.text('15 minutes'));
+    await tester.pump(const Duration(minutes: 15));
+    await settle(tester);
+    expect(player.now.isPlaying, isFalse);
+  });
+
+  testWidgets('a video in the queue can be watched from there', (tester) async {
+    await openLibrary(tester);
+    await tap(tester, find.byTooltip('Options for Trip.mp4'));
+    await tap(tester, find.text('Play next'));
+    expect(music.now.current?.isVideo, isTrue);
+    expect(music.now.isPlaying, isTrue);
+    await tap(tester, find.text('Trip.mp4').last);
+    music.position.add(
+      const PlaybackPosition(
+        position: Duration(seconds: 40),
+        duration: Duration(seconds: 134),
+      ),
+    );
+    await settle(tester);
+    await tap(tester, find.byTooltip('Watch this video'));
+    expect(player.openedFrom, const Duration(seconds: 40));
+    expect(music.now.isPlaying, isFalse);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('music and video never play together', (tester) async {

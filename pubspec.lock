@@ -664,6 +664,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
+  pureplay_phone:
+    dependency: "direct main"
+    description:
+      path: "packages/pureplay_phone"
+      relative: true
+    source: path
+    version: "1.0.0"
   record_use:
     dependency: transitive
     description:

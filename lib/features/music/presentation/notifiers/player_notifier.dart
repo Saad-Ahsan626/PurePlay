@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/messages/message_notifier.dart';
 import '../../../../core/playback/playing_now.dart';
+import '../../../../core/playback/sleep_timer.dart';
 import '../../../../core/utils/typedefs.dart';
 import '../../di/player_providers.dart';
 import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
+import '../../domain/usecases/add_to_queue.dart';
 import '../../domain/usecases/play_songs.dart';
 import '../../domain/usecases/remove_from_queue.dart';
 import '../../domain/usecases/seek_to.dart';
@@ -30,6 +34,10 @@ final playbackPositionProvider = StreamProvider.autoDispose<PlaybackPosition>(
 );
 
 class PlayerNotifier extends Notifier<Playback> {
+  static const _end = Duration(milliseconds: 400);
+
+  StreamSubscription<Object?>? _songEnd;
+
   @override
   Playback build() {
     final playback = ref
@@ -44,11 +52,29 @@ class PlayerNotifier extends Notifier<Playback> {
         .listen((_) => _show("This file can't be played"));
     ref
       ..listen(playingNowProvider, (_, player) {
-        if (player == PlayingNow.video && state.isPlaying) togglePlay();
+        if (player != PlayingNow.music && state.isPlaying) togglePlay();
       })
+      ..listen(
+        sleepTimerProvider.select((timer) => timer?.isAtSongEnd ?? false),
+        (_, waits) => waits ? _waitForSongEnd() : _songEnd?.cancel(),
+      )
+      ..onDispose(() => _songEnd?.cancel())
       ..onDispose(playback.cancel)
       ..onDispose(unplayable.cancel);
     return const Playback.empty();
+  }
+
+  /// Stops just before the end, because the next song follows without a gap.
+  void _waitForSongEnd() {
+    _songEnd?.cancel();
+    _songEnd = ref.read(watchPositionProvider).call().listen((result) {
+      result.match((_) {}, (now) {
+        final left = now.duration - now.position;
+        if (state.isPlaying && now.duration > Duration.zero && left <= _end) {
+          ref.read(sleepTimerProvider.notifier).finish();
+        }
+      });
+    });
   }
 
   void _update(Playback now) {
@@ -77,6 +103,18 @@ class PlayerNotifier extends Notifier<Playback> {
   Future<void> skipTo(Song song) => _run(
     ref.read(skipToSongProvider).call(SkipToSongParams(songId: song.id)),
   );
+
+  Future<void> addToQueue(Song song, {required bool next}) async {
+    if (state.current?.id == song.id) return _show('Already playing');
+    final startsNow = state.queue.isEmpty;
+    final result = await ref
+        .read(addToQueueProvider)
+        .call(AddToQueueParams(song: song, next: next));
+    if (!ref.mounted) return;
+    result.match((failure) => _show(failure.message), (_) {
+      if (!startsNow) _show(next ? 'Plays next' : 'Added to queue');
+    });
+  }
 
   Future<void> remove(Song song) => _run(
     ref

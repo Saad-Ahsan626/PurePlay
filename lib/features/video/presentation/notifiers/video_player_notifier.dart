@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/playback/playing_now.dart';
+import '../../../../core/settings/presentation/notifiers/settings_notifier.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/typedefs.dart';
 import '../../di/video_player_providers.dart';
@@ -14,6 +15,7 @@ import '../../domain/usecases/open_video.dart';
 import '../../domain/usecases/seek_video.dart';
 import '../../domain/usecases/select_audio.dart';
 import '../../domain/usecases/select_subtitle.dart';
+import '../../domain/usecases/set_small_window.dart';
 import '../../domain/usecases/set_video_speed.dart';
 import 'video_view_notifier.dart';
 import 'watch_history_notifier.dart';
@@ -60,8 +62,9 @@ class VideoPlayerNotifier extends Notifier<VideoPlayback> {
     final resetBrightness = ref.watch(resetBrightnessProvider);
     ref
       ..listen(playingNowProvider, (_, player) {
-        if (player == PlayingNow.music && state.isPlaying) togglePlay();
+        if (player != PlayingNow.video && state.isPlaying) togglePlay();
       })
+      ..listen(settingsProvider, (_, _) => _shapeSmallWindow())
       ..onDispose(playback.cancel)
       ..onDispose(position.cancel)
       ..onDispose(resetBrightness.call);
@@ -70,18 +73,19 @@ class VideoPlayerNotifier extends Notifier<VideoPlayback> {
 
   VideoViewNotifier get _view => ref.read(videoViewProvider.notifier);
 
-  Future<void> open(Video video) async {
+  /// Continues from the last time, or from [from] when it is given.
+  Future<void> open(Video video, {Duration? from}) async {
     // Said first, so music has stopped before the video makes a sound.
     ref.read(playingNowProvider.notifier).started(PlayingNow.video);
     final history = await ref.read(watchHistoryProvider.future);
     if (!ref.mounted) return;
-    final from = history[video.id]?.position ?? Duration.zero;
-    _saved = _from = from;
+    final start = from ?? history[video.id]?.position ?? Duration.zero;
+    _saved = _from = start;
     _video = video;
     await _run(
       ref
           .read(openVideoProvider)
-          .call(OpenVideoParams(videoId: video.id, from: from)),
+          .call(OpenVideoParams(videoId: video.id, from: start)),
     );
   }
 
@@ -155,7 +159,12 @@ class VideoPlayerNotifier extends Notifier<VideoPlayback> {
   void _update(VideoPlayback now) {
     final before = state;
     state = now;
-    if (now.hasPicture) _view.suit(isWide: now.isWide);
+    if (now.hasPicture) {
+      _view.suit(isWide: now.isWide);
+      if (now.width != before.width || now.height != before.height) {
+        _shapeSmallWindow();
+      }
+    }
     if (!_hasStarted && !now.isLoading && now.hasPicture) _onStarted();
     if (now.isPlaying == before.isPlaying) return;
     // While the file is opening, the controls stay.
@@ -167,6 +176,20 @@ class VideoPlayerNotifier extends Notifier<VideoPlayback> {
     } else {
       unawaited(savePlace());
     }
+  }
+
+  void _shapeSmallWindow() {
+    if (!state.hasPicture) return;
+    final keepsVideo = ref.read(settingsProvider).value?.keepsVideo ?? false;
+    ref
+        .read(setSmallWindowProvider)
+        .call(
+          SetSmallWindowParams(
+            width: state.width,
+            height: state.height,
+            whenLeaving: keepsVideo,
+          ),
+        );
   }
 
   /// A large file can take a while to open, so the controls and the message

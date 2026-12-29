@@ -26,7 +26,7 @@ class _VideoSurfaceState extends ConsumerState<VideoSurface> {
   @override
   Widget build(BuildContext context) {
     ref.listen(
-      videoViewProvider.select((view) => view.showsControls),
+      videoViewProvider.select((view) => view.showsControls && !view.isSmall),
       (_, isShown) =>
           _video.currentState?.setSubtitleViewPadding(isShown ? _high : _low),
     );

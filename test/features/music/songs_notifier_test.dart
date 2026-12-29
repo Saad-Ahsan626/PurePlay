@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:pureplay/core/error/failures.dart';
 import 'package:pureplay/core/media_access/domain/entities/library_access.dart';
 import 'package:pureplay/core/media_access/presentation/notifiers/media_access_notifier.dart';
+import 'package:pureplay/core/settings/presentation/notifiers/settings_notifier.dart';
 import 'package:pureplay/core/utils/media_sort.dart';
 import 'package:pureplay/features/music/presentation/notifiers/song_list_notifier.dart';
 import 'package:pureplay/features/music/presentation/notifiers/songs_notifier.dart';
@@ -90,6 +91,7 @@ void main() {
         ]),
       );
       await container.read(songsProvider.future);
+      await container.read(settingsProvider.future);
       container.listen(songListRowsProvider, (_, _) {});
       list = container.read(songListProvider.notifier);
     });

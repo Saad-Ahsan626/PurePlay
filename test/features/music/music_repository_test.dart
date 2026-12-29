@@ -47,7 +47,12 @@ void main() {
 
   test('a song without artwork gives None', () async {
     messenger.setMockMethodCallHandler(mediaChannel, (_) async => null);
-    final result = await repository.getArtwork(songId: 1, albumId: 1, size: 9);
+    final result = await repository.getArtwork(
+      songId: 1,
+      albumId: 1,
+      size: 9,
+      isVideo: false,
+    );
     expect(result, const Right<Failure, Option<Uint8List>>(None()));
   });
 }

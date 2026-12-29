@@ -17,7 +17,7 @@ class SongsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final songs = ref.watch(songsProvider);
+    final songs = ref.watch(shownSongsProvider);
     final hasSongs = !songs.hasError && (songs.value?.isNotEmpty ?? false);
     return MediaSection(
       title: 'Songs',

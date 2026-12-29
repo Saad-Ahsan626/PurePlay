@@ -14,5 +14,6 @@ abstract interface class MusicRepository {
     required int songId,
     required int albumId,
     required int size,
+    required bool isVideo,
   });
 }

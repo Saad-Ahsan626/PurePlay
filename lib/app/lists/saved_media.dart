@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart';
 
 import '../../features/music/domain/entities/song.dart';
 import '../../features/music/presentation/notifiers/songs_notifier.dart';
@@ -18,6 +19,19 @@ extension SavedSong on Song {
 
 extension SavedVideo on Video {
   SavedItem get saved => SavedItem(id: id, name: name, size: sizeBytes);
+
+  /// For the music queue, which plays the sound of a video.
+  Song get asSong => Song(
+    id: id,
+    title: name,
+    artist: const None(),
+    album: const None(),
+    albumId: 0,
+    folder: folder,
+    duration: duration,
+    addedAt: addedAt,
+    isVideo: true,
+  );
 }
 
 /// After each scan, points the saved lists to files that moved.

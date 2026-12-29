@@ -4,12 +4,18 @@ import 'package:flutter/services.dart';
 import '../../../../core/utils/media_channel.dart';
 import '../../domain/entities/song.dart';
 import 'music_player_data_source.dart';
+import 'player_widget_data_source.dart';
 
 /// Connects the player to Android: the notification, the lock screen, and
-/// headphone and Bluetooth buttons.
+/// headphone and Bluetooth buttons, and the home screen widget.
 class MediaSessionDataSource {
+  final _widget = PlayerWidgetDataSource();
+
+  void dispose() => _widget.dispose();
+
   Future<void> connect(MusicPlayerDataSource player) async {
     final songsHaveArt = await _songsHaveArt();
+    _widget.follow(player, songsHaveArt: songsHaveArt);
     await AudioService.init(
       builder: () => _MusicHandler(player, songsHaveArt: songsHaveArt),
       config: const AudioServiceConfig(
@@ -103,19 +109,15 @@ class _MusicHandler extends BaseAudioHandler {
   }
 
   MediaItem _describe(Song song) {
-    final uri = songUri(song.id);
+    final art = artUriOf(song, songsHaveArt: songsHaveArt);
     return MediaItem(
       id: song.id.toString(),
       title: song.title,
       artist: song.artist.match(() => song.folder, (name) => name),
       album: song.album.toNullable(),
       duration: song.duration > Duration.zero ? song.duration : null,
-      artUri: Uri.parse(
-        songsHaveArt
-            ? uri
-            : 'content://media/external/audio/albumart/${song.albumId}',
-      ),
-      extras: {if (songsHaveArt) 'loadThumbnailUri': uri},
+      artUri: art == null ? null : Uri.parse(art),
+      extras: {if (songsHaveArt) 'loadThumbnailUri': songUri(song)},
     );
   }
 }

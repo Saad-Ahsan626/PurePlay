@@ -15,6 +15,7 @@ import '../domain/repositories/watch_history_repository.dart';
 import '../domain/usecases/add_subtitle.dart';
 import '../domain/usecases/get_screen_level.dart';
 import '../domain/usecases/get_watch_history.dart';
+import '../domain/usecases/open_small_window.dart';
 import '../domain/usecases/open_video.dart';
 import '../domain/usecases/pause_video.dart';
 import '../domain/usecases/play_video.dart';
@@ -24,7 +25,9 @@ import '../domain/usecases/seek_video.dart';
 import '../domain/usecases/select_audio.dart';
 import '../domain/usecases/select_subtitle.dart';
 import '../domain/usecases/set_screen_level.dart';
+import '../domain/usecases/set_small_window.dart';
 import '../domain/usecases/set_video_speed.dart';
+import '../domain/usecases/watch_small_window.dart';
 import '../domain/usecases/watch_video_playback.dart';
 import '../domain/usecases/watch_video_position.dart';
 
@@ -42,7 +45,6 @@ final videoPlayerRepositoryProvider =
       (ref) => VideoPlayerRepositoryImpl(
         ref.watch(_videoPlayerSourceProvider),
         const SubtitleDataSource(getApplicationSupportDirectory),
-        ref.watch(_screenSourceProvider),
       ),
     );
 
@@ -111,6 +113,18 @@ final setScreenLevelProvider = Provider(
 
 final resetBrightnessProvider = Provider(
   (ref) => ResetBrightness(ref.watch(screenRepositoryProvider)),
+);
+
+final watchSmallWindowProvider = Provider(
+  (ref) => WatchSmallWindow(ref.watch(screenRepositoryProvider)),
+);
+
+final setSmallWindowProvider = Provider(
+  (ref) => SetSmallWindow(ref.watch(screenRepositoryProvider)),
+);
+
+final openSmallWindowProvider = Provider(
+  (ref) => OpenSmallWindow(ref.watch(screenRepositoryProvider)),
 );
 
 final getWatchHistoryProvider = Provider(

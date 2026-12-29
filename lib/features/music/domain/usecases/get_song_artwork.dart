@@ -18,6 +18,7 @@ class GetSongArtwork
         songId: params.songId,
         albumId: params.albumId,
         size: params.size,
+        isVideo: params.isVideo,
       );
 }
 
@@ -26,19 +27,22 @@ class GetSongArtworkParams {
     required this.songId,
     required this.albumId,
     required this.size,
+    this.isVideo = false,
   });
 
   final int songId;
   final int albumId;
   final int size;
+  final bool isVideo;
 
   @override
   bool operator ==(Object other) =>
       other is GetSongArtworkParams &&
       other.songId == songId &&
       other.albumId == albumId &&
-      other.size == size;
+      other.size == size &&
+      other.isVideo == isVideo;
 
   @override
-  int get hashCode => Object.hash(songId, albumId, size);
+  int get hashCode => Object.hash(songId, albumId, size, isVideo);
 }

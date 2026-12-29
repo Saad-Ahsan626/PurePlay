@@ -70,6 +70,15 @@ class FakePlayer implements PlayerRepository {
       _set(index: _indexOf(songId), isPlaying: true);
 
   @override
+  ResultFuture<Unit> addToQueue(Song song, {required bool next}) {
+    if (now.queue.isEmpty) return playSongs([song], startIndex: 0);
+    return _set(
+      queue: [...now.queue]
+        ..insert(next ? now.index + 1 : now.queue.length, song),
+    );
+  }
+
+  @override
   ResultFuture<Unit> removeFromQueue(int songId) {
     final removed = _indexOf(songId);
     return _set(

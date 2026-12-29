@@ -69,7 +69,7 @@ class SongRow extends SongListRow {
 }
 
 final songListRowsProvider = Provider.autoDispose<List<SongListRow>>((ref) {
-  final songs = ref.watch(songsProvider).value ?? const <Song>[];
+  final songs = ref.watch(shownSongsProvider).value ?? const <Song>[];
   final options = ref.watch(songListProvider);
   final found = searchAndSort(
     songs,

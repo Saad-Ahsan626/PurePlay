@@ -27,6 +27,7 @@ class SongArtwork extends ConsumerWidget {
       songId: song.id,
       albumId: song.albumId,
       size: _pixels,
+      isVideo: song.isVideo,
     );
     final bytes = ref.watch(
       songArtworkProvider(params).select((art) => art.value?.toNullable()),
@@ -36,7 +37,7 @@ class SongArtwork extends ConsumerWidget {
       width: side,
       height: side,
       radius: _radius,
-      icon: Icons.music_note_outlined,
+      icon: song.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
     );
   }
 }

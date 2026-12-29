@@ -7,9 +7,20 @@ import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
 import '../models/saved_playback.dart';
 import 'play_order.dart';
+import 'queue_order.dart';
 
-/// Where Android keeps a song.
-String songUri(int id) => 'content://media/external/audio/media/$id';
+/// Where Android keeps a song, or a video whose sound is played.
+String songUri(Song song) =>
+    'content://media/external/${song.isVideo ? 'video' : 'audio'}/media/${song.id}';
+
+/// The picture of a song. Android 10 and newer read it from the song, older ones
+/// from its album, and those have none for a video.
+String? artUriOf(Song song, {required bool songsHaveArt}) {
+  if (songsHaveArt) return songUri(song);
+  return song.isVideo
+      ? null
+      : 'content://media/external/audio/albumart/${song.albumId}';
+}
 
 /// The only place that talks to `just_audio`.
 class MusicPlayerDataSource {
@@ -32,6 +43,7 @@ class MusicPlayerDataSource {
   final _changes = StreamController<void>.broadcast();
   final _failedIds = <int>{};
   late final List<StreamSubscription<Object?>> _subscriptions;
+  QueueOrder _order = QueueOrder();
   Future<void>? _session;
   bool _isInterrupted = false;
 
@@ -70,6 +82,9 @@ class MusicPlayerDataSource {
   /// Anything that changed: the song, play or pause, or a jump in position.
   Stream<void> get changes => _changes.stream;
 
+  /// Where Android mixes this player's sound, for the equaliser.
+  Stream<int?> get audioSessions => _player.androidAudioSessionIdStream;
+
   /// The songs in list order, whatever shuffle does.
   List<Song> get songs => [
     for (final source in _player.sequence) source.tag as Song,
@@ -92,6 +107,7 @@ class MusicPlayerDataSource {
       await setRepeat(saved.repeat);
       await _player.setAudioSources(
         _sources(saved.songs),
+        shuffleOrder: _order = QueueOrder(),
         initialIndex: index,
         initialPosition: saved.position,
       );
@@ -109,7 +125,11 @@ class MusicPlayerDataSource {
     await _prepareSession();
     _failedIds.clear();
     try {
-      await _player.setAudioSources(_sources(songs), initialIndex: startIndex);
+      await _player.setAudioSources(
+        _sources(songs),
+        shuffleOrder: _order = QueueOrder(),
+        initialIndex: startIndex,
+      );
     } on PlayerInterruptedException {
       return; // Another song was tapped while this one was loading.
     } on PlayerException {
@@ -161,6 +181,24 @@ class MusicPlayerDataSource {
     if (index >= 0) await _player.removeAudioSourceAt(index);
   }
 
+  /// Puts [song] after the current one, or at the end. It is moved when it is
+  /// already in the queue, and starts at once when nothing else is.
+  Future<void> addToQueue(Song song, {required bool next}) async {
+    if (_player.sequence.isEmpty) return playSongs([song], 0);
+    if (currentSong?.id == song.id) return;
+    final before = _player.currentIndex ?? 0;
+    final old = _indexOf(song.id);
+    // Counted here, because the player reports its new index a moment later.
+    final current = old >= 0 && old < before ? before - 1 : before;
+    await removeFromQueue(song.id);
+    _failedIds.remove(song.id);
+    _order.follow = next ? current : null;
+    await _player.insertAudioSource(
+      next ? current + 1 : _player.sequence.length,
+      _source(song),
+    );
+  }
+
   Future<void> seekTo(Duration position) => _player.seek(position);
 
   Future<void> setShuffle({required bool enabled}) async {
@@ -187,9 +225,11 @@ class MusicPlayerDataSource {
   }
 
   List<AudioSource> _sources(List<Song> songs) => [
-    for (final song in songs)
-      AudioSource.uri(Uri.parse(songUri(song.id)), tag: song),
+    for (final song in songs) _source(song),
   ];
+
+  AudioSource _source(Song song) =>
+      AudioSource.uri(Uri.parse(songUri(song)), tag: song);
 
   /// `play()` only completes when playback stops, so it is not awaited.
   void _start() {

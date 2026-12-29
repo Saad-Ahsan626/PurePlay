@@ -11,6 +11,12 @@ class MusicLocalDataSource {
     return [for (final row in rows ?? const []) SongModel.fromMap(row)];
   }
 
+  Future<Uint8List?> getVideoFrame(int videoId, int size) =>
+      mediaChannel.invokeMethod<Uint8List>('getVideoThumbnail', {
+        'id': videoId,
+        'size': size,
+      });
+
   Future<Uint8List?> getArtwork(int songId, int albumId, int size) =>
       mediaChannel.invokeMethod<Uint8List>('getSongArtwork', {
         'id': songId,

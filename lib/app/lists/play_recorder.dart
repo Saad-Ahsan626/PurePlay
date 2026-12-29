@@ -53,6 +53,8 @@ class PlayRecorder extends Notifier<void> {
     _heard += _tick;
     if (song == null || _heard < _countAt) return;
     _countAt += song.duration > _enough ? song.duration : _enough;
+    // The lists are for songs only.
+    if (song.isVideo) return;
     ref.read(songPlaysProvider.notifier).record(song.saved);
   }
 }

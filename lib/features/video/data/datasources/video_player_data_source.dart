@@ -4,8 +4,8 @@ import 'package:audio_session/audio_session.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../../../core/files/text_file.dart';
 import '../../domain/entities/video_playback.dart';
-import '../models/subtitle_file.dart';
 import 'screen_data_source.dart';
 
 /// The only place that talks to `media_kit`.
@@ -43,7 +43,7 @@ class VideoPlayerDataSource {
 
   List<AudioTrack> _audioTracks = const [];
   List<SubtitleTrack> _ownSubtitles = const [];
-  SubtitleFile? _subtitleFile;
+  TextFile? _subtitleFile;
   String? _audioId;
   String? _subtitleId;
   bool _tracksKnown = false;
@@ -64,7 +64,7 @@ class VideoPlayerDataSource {
     yield* _player.stream.position.map(at);
   }
 
-  Future<void> open(int videoId, Duration from, SubtitleFile? subtitle) async {
+  Future<void> open(int videoId, Duration from, TextFile? subtitle) async {
     _subtitleFile = subtitle;
     await _takeAudio();
     // The screen can close while the sound is being set up.
@@ -115,7 +115,7 @@ class VideoPlayerDataSource {
     _publish();
   }
 
-  Future<void> addSubtitle(SubtitleFile file) {
+  Future<void> addSubtitle(TextFile file) {
     _subtitleFile = file;
     return selectSubtitle(fileSubtitleId);
   }

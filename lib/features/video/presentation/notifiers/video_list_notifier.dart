@@ -29,7 +29,7 @@ class VideoListNotifier extends Notifier<VideoListState> {
 }
 
 final videoListRowsProvider = Provider.autoDispose<List<Video>>((ref) {
-  final videos = ref.watch(videosProvider).value ?? const <Video>[];
+  final videos = ref.watch(shownVideosProvider).value ?? const <Video>[];
   final options = ref.watch(videoListProvider);
   return searchAndSort(
     videos,

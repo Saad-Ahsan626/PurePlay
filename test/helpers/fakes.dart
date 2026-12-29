@@ -7,10 +7,15 @@ import 'package:pureplay/core/error/failures.dart';
 import 'package:pureplay/core/media_access/di/media_access_providers.dart';
 import 'package:pureplay/core/media_access/domain/entities/library_access.dart';
 import 'package:pureplay/core/media_access/domain/repositories/media_access_repository.dart';
+import 'package:pureplay/core/settings/di/settings_providers.dart';
+import 'package:pureplay/core/settings/domain/repositories/settings_repository.dart';
 import 'package:pureplay/core/utils/typedefs.dart';
 import 'package:pureplay/features/music/di/music_providers.dart';
 import 'package:pureplay/features/music/di/player_providers.dart';
+import 'package:pureplay/features/music/di/sound_providers.dart';
 import 'package:pureplay/features/music/domain/entities/song.dart';
+import 'package:pureplay/features/music/domain/repositories/equaliser_repository.dart';
+import 'package:pureplay/features/music/domain/repositories/lyrics_repository.dart';
 import 'package:pureplay/features/music/domain/repositories/music_repository.dart';
 import 'package:pureplay/features/music/domain/repositories/player_repository.dart';
 import 'package:pureplay/features/playlists/di/playlists_providers.dart';
@@ -25,6 +30,7 @@ import 'package:pureplay/features/video/domain/repositories/watch_history_reposi
 
 import 'fake_player.dart';
 import 'fake_saved_lists.dart';
+import 'fake_sound.dart';
 import 'fake_video_player.dart';
 
 const allAccess = LibraryAccess(
@@ -104,6 +110,7 @@ class FakeMusic implements MusicRepository {
     required int songId,
     required int albumId,
     required int size,
+    required bool isVideo,
   }) async => const Right(None());
 }
 
@@ -131,7 +138,13 @@ List<Override> overrides({
   ScreenRepository? screen,
   WatchHistoryRepository? history,
   SavedListsRepository? lists,
+  SettingsRepository? settings,
+  EqualiserRepository? equaliser,
+  LyricsRepository? lyrics,
 }) => [
+  settingsRepositoryProvider.overrideWithValue(settings ?? FakeSettings()),
+  equaliserRepositoryProvider.overrideWithValue(equaliser ?? FakeEqualiser()),
+  lyricsRepositoryProvider.overrideWithValue(lyrics ?? FakeLyrics()),
   ...mediaExtras,
   savedListsRepositoryProvider.overrideWithValue(lists ?? FakeSavedLists()),
   mediaAccessRepositoryProvider.overrideWithValue(access),

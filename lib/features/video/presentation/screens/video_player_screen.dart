@@ -12,13 +12,22 @@ import '../widgets/video_hint_view.dart';
 import '../widgets/video_surface.dart';
 
 class VideoPlayerScreen extends ConsumerStatefulWidget {
-  const VideoPlayerScreen({super.key, required this.video});
+  const VideoPlayerScreen({super.key, required this.video, this.from});
 
   final Video video;
 
-  static Future<void> open(BuildContext context, Video video) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => VideoPlayerScreen(video: video)));
+  /// Where to start. Null continues from the last time.
+  final Duration? from;
+
+  static Future<void> open(
+    BuildContext context,
+    Video video, {
+    Duration? from,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => VideoPlayerScreen(video: video, from: from),
+    ),
+  );
 
   @override
   ConsumerState<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
@@ -30,7 +39,10 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(videoPlayerProvider.notifier).open(widget.video);
+      if (!mounted) return;
+      ref
+          .read(videoPlayerProvider.notifier)
+          .open(widget.video, from: widget.from);
     });
   }
 
@@ -63,6 +75,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       ..listen(videoViewProvider.select((view) => view.isWide), (_, isWide) {
         _turn(isWide);
       });
+    final isSmall = ref.watch(videoViewProvider.select((view) => view.isSmall));
     return PopScope(
       onPopInvokedWithResult: (_, _) =>
           ref.read(videoPlayerProvider.notifier).savePlace(),
@@ -72,9 +85,11 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
           fit: StackFit.expand,
           children: [
             const VideoSurface(),
-            const VideoGestures(),
-            VideoControls(video: widget.video),
-            const VideoHintView(),
+            if (!isSmall) ...[
+              const VideoGestures(),
+              VideoControls(video: widget.video),
+              const VideoHintView(),
+            ],
           ],
         ),
       ),

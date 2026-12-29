@@ -23,7 +23,7 @@ class SongsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The rows themselves are watched lower down, by _SongRows.
     final showRows = ref.watch(
-      songsProvider.select(
+      shownSongsProvider.select(
         (songs) => !songs.hasError && (songs.value?.isNotEmpty ?? false),
       ),
     );
@@ -72,7 +72,7 @@ class _NoRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MediaAsyncView(
-    value: ref.watch(songsProvider),
+    value: ref.watch(shownSongsProvider),
     kind: MediaKind.audio,
     emptyMessage: 'No songs found on this phone',
     onScanAgain: ref.read(songsProvider.notifier).scanAgain,

@@ -5,19 +5,27 @@ import '../../../../core/utils/typedefs.dart';
 import '../../domain/entities/playback.dart';
 import '../../domain/entities/song.dart';
 import '../../domain/repositories/player_repository.dart';
+import '../datasources/equaliser_data_source.dart';
 import '../datasources/media_session_data_source.dart';
 import '../datasources/music_player_data_source.dart';
 import '../datasources/saved_playback_data_source.dart';
 
 class PlayerRepositoryImpl implements PlayerRepository {
-  const PlayerRepositoryImpl(this._source, this._session, this._saved);
+  const PlayerRepositoryImpl(
+    this._source,
+    this._session,
+    this._saved,
+    this._equaliser,
+  );
 
   final MusicPlayerDataSource _source;
   final MediaSessionDataSource _session;
   final SavedPlaybackDataSource _saved;
+  final EqualiserDataSource _equaliser;
 
   @override
   ResultFuture<Unit> start() => _run(() async {
+    _equaliser.follow(_source);
     final saved = await _saved.read();
     if (saved != null) await _source.restore(saved);
     _saved.follow(_source);
@@ -54,6 +62,10 @@ class PlayerRepositoryImpl implements PlayerRepository {
 
   @override
   ResultFuture<Unit> skipTo(int songId) => _run(() => _source.skipTo(songId));
+
+  @override
+  ResultFuture<Unit> addToQueue(Song song, {required bool next}) =>
+      _run(() => _source.addToQueue(song, next: next));
 
   @override
   ResultFuture<Unit> removeFromQueue(int songId) =>

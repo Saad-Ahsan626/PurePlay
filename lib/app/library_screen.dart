@@ -12,6 +12,7 @@ import '../features/music/presentation/widgets/songs_section.dart';
 import '../features/video/presentation/notifiers/videos_notifier.dart';
 import '../features/video/presentation/widgets/videos_section.dart';
 import 'lists/lists_screen.dart';
+import 'settings/settings_screen.dart';
 
 /// Songs and videos on one screen. Only `app` may combine features.
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -72,6 +73,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   tooltip: 'Your lists',
                   onPressed: () => ListsScreen.open(context),
                   icon: const Icon(Icons.playlist_play),
+                ),
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: () => SettingsScreen.open(context),
+                  icon: const Icon(Icons.settings_outlined),
                 ),
               ],
             ),

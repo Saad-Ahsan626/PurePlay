@@ -1,6 +1,7 @@
 package io.github.saadahsan626.pureplay
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.drawable.Animatable2
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
@@ -44,9 +45,18 @@ class MainActivity : FlutterActivity() {
         if (!flutterEngine.plugins.has(MediaChannel::class.java)) {
             flutterEngine.plugins.add(MediaChannel())
         }
+        if (!flutterEngine.plugins.has(FilesChannel::class.java)) {
+            flutterEngine.plugins.add(FilesChannel())
+        }
         if (!flutterEngine.plugins.has(ScreenChannel::class.java)) {
             flutterEngine.plugins.add(ScreenChannel())
         }
+    }
+
+    override fun onPictureInPictureModeChanged(isSmall: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isSmall, newConfig)
+        val screen = flutterEngine?.plugins?.get(ScreenChannel::class.java) as? ScreenChannel
+        screen?.onSmallWindowChanged(isSmall)
     }
 
     override fun onFlutterUiDisplayed() {

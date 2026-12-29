@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../di/video_player_providers.dart';
+
 enum VideoHintKind { message, brightness, volume, back, forward }
 
 /// Something shown over the picture for a moment.
@@ -21,6 +23,7 @@ class VideoViewState {
     this.showsControls = true,
     this.isFilled = false,
     this.isWide,
+    this.isSmall = false,
     this.hint,
   });
 
@@ -31,17 +34,22 @@ class VideoViewState {
 
   /// Which way the screen is turned. Null until the video's shape is known.
   final bool? isWide;
+
+  /// In a small window over other apps, where only the picture fits.
+  final bool isSmall;
   final VideoHint? hint;
 
   VideoViewState copyWith({
     bool? showsControls,
     bool? isFilled,
     bool? isWide,
+    bool? isSmall,
     VideoHint? Function()? hint,
   }) => VideoViewState(
     showsControls: showsControls ?? this.showsControls,
     isFilled: isFilled ?? this.isFilled,
     isWide: isWide ?? this.isWide,
+    isSmall: isSmall ?? this.isSmall,
     hint: hint == null ? this.hint : hint(),
   );
 }
@@ -65,6 +73,16 @@ class VideoViewNotifier extends Notifier<VideoViewState> {
     ref
       ..onDispose(() => _controlsTimer?.cancel())
       ..onDispose(() => _hintTimer?.cancel());
+    final window = ref
+        .watch(watchSmallWindowProvider)
+        .call()
+        .listen(
+          (result) => result.match(
+            (_) {},
+            (isSmall) => state = state.copyWith(isSmall: isSmall),
+          ),
+        );
+    ref.onDispose(window.cancel);
     return const VideoViewState();
   }
 
@@ -90,6 +108,11 @@ class VideoViewNotifier extends Notifier<VideoViewState> {
     _isPlaying = isPlaying;
     if (!isPlaying) state = state.copyWith(showsControls: true);
     hideControlsSoon();
+  }
+
+  Future<void> openSmallWindow() async {
+    final result = await ref.read(openSmallWindowProvider).call();
+    if (ref.mounted) result.match((failure) => say(failure.message), (_) {});
   }
 
   void toggleFill() => state = state.copyWith(isFilled: !state.isFilled);

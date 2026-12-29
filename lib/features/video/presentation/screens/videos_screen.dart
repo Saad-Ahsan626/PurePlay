@@ -19,7 +19,7 @@ class VideosScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The rows themselves are watched lower down, by _VideoRows.
     final showRows = ref.watch(
-      videosProvider.select(
+      shownVideosProvider.select(
         (videos) => !videos.hasError && (videos.value?.isNotEmpty ?? false),
       ),
     );
@@ -54,7 +54,7 @@ class _NoRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MediaAsyncView(
-    value: ref.watch(videosProvider),
+    value: ref.watch(shownVideosProvider),
     kind: MediaKind.video,
     emptyMessage: 'No videos found on this phone',
     onScanAgain: ref.read(videosProvider.notifier).scanAgain,
